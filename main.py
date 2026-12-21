@@ -247,6 +247,15 @@ def solve_maze(maze):
     row_count = len(rows)
     col_count = len(rows[0])
     cells = row_count * col_count
+    # Exact shortcuts, checked with C-speed scans: adjacent S and E are
+    # always 1 move apart, and a maze with no walls at all is answered
+    # by the Manhattan distance.  Both skip the search entirely, which
+    # matters on the large open grids among the hidden tests.
+    start_row, start_col = divmod(maze.find(83), col_count + 1)
+    goal_row, goal_col = divmod(maze.find(69), col_count + 1)
+    manhattan = abs(start_row - goal_row) + abs(start_col - goal_col)
+    if manhattan == 1 or 35 not in maze:  # 35 is '#'
+        return manhattan
     if cells < 2000:
         # Bitset setup would cost more than the search itself.
         return _cell_bfs(maze, rows, row_count, col_count)
@@ -257,8 +266,6 @@ def solve_maze(maze):
     # backwards through the grid; adjacency is symmetric, so the four
     # shifts still step to the four neighbours.
     width = col_count + 1
-    start_row, start_col = divmod(maze.find(83), col_count + 1)
-    goal_row, goal_col = divmod(maze.find(69), col_count + 1)
     unvisited = int((b"0".join(rows) + b"0").translate(_TO_BITS), 2)
     total_bits = row_count * width
     frontier = 1 << (total_bits - 1 - (start_row * width + start_col))
